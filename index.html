@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="私人塔羅">
+<title>私人塔羅</title>
+<style>
+:root{--bg:#121212;--panel:#1E1E1E;--text:#E0DCD3;--gold:#C5A059;--line:#333333}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;line-height:1.6}
+#app{max-width:560px;margin:0 auto;padding:max(12px,env(safe-area-inset-top)) 16px max(24px,env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;justify-content:space-between}
+h1{font-size:20px;font-weight:600;color:var(--gold);margin:8px 0;letter-spacing:.15em}
+h2{font-size:16px;margin:0 0 8px;color:var(--gold);font-weight:600}
+.hidden{display:none!important}
+.btn{min-height:44px;padding:0 16px;background:var(--panel);color:var(--gold);border:1px solid var(--gold);border-radius:8px;font-size:16px;font-family:inherit;cursor:pointer}
+.btn.primary{background:var(--gold);color:var(--bg);font-weight:600}
+.btn.block{display:block;width:100%;margin-top:10px}
+.btn:disabled{opacity:.5;cursor:default}
+.tabs{display:flex;border-bottom:1px solid var(--line);margin-bottom:14px}
+.tab{flex:1;min-height:44px;background:none;border:0;border-bottom:2px solid transparent;color:var(--text);font-size:16px;font-family:inherit;opacity:.6;cursor:pointer}
+.tab.on{color:var(--gold);border-bottom-color:var(--gold);opacity:1}
+.banner{font-size:13px;color:var(--gold);border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin-bottom:12px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:12px}
+label{display:block;font-size:14px;margin-bottom:6px}
+input[type=text],textarea{display:block;width:100%;min-height:44px;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px;font-size:16px;font-family:inherit}
+textarea{resize:vertical}
+input:focus,textarea:focus,.btn:focus-visible,.tab:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+.check{display:flex;align-items:center;gap:10px;min-height:44px;margin-top:8px;font-size:15px}
+.check input{width:22px;height:22px;accent-color:var(--gold)}
+.card-frame{height:55vh;min-height:280px;display:flex;align-items:center;justify-content:center}
+.card-img{height:100%;display:flex;align-items:center;justify-content:center}
+.card-img.rev{transform:rotate(180deg)}
+.card-img img{max-height:100%;max-width:100%;border-radius:8px;border:1px solid var(--line)}
+.card-name{text-align:center;margin:10px 0;font-size:20px}
+.card-name small{display:block;font-size:13px;opacity:.7}
+.badge{display:inline-block;padding:2px 10px;border:1px solid var(--gold);border-radius:999px;color:var(--gold);font-size:13px;vertical-align:middle;margin-left:6px}
+.fade{animation:fadeIn .4s ease both}
+@keyframes fadeIn{from{opacity:0;transform:scale(.98)}to{opacity:1;transform:scale(1)}}
+.note{white-space:pre-wrap;word-break:break-word}
+.muted{opacity:.6;font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.chip{min-height:44px;padding:0 14px;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:8px;font-size:14px;font-family:inherit;cursor:pointer}
+.chip.on{border-color:var(--gold);color:var(--gold)}
+.score{display:flex;gap:8px;margin:6px 0 4px}
+.score .chip{flex:1;padding:0;text-align:center;font-size:16px}
+.overlay{position:fixed;inset:0;background:var(--bg);z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;overflow-y:auto}
+.guide{min-height:130px;text-align:center}
+.guide p{opacity:0;transition:opacity .4s;margin:10px 0;font-size:17px}
+.guide p.show{opacity:1}
+.backs{display:flex;gap:12px;width:100%;max-width:480px;opacity:0;transition:opacity .4s;pointer-events:none}
+.backs.show{opacity:1;pointer-events:auto}
+.back{flex:1;aspect-ratio:2/3;max-height:45vh;min-height:44px;border:2px solid var(--gold);border-radius:8px;background:repeating-linear-gradient(45deg,var(--panel) 0 8px,#262218 8px 16px);color:var(--gold);font-size:26px;cursor:pointer;transition:opacity .4s,transform .4s}
+.back.picked{transform:scale(1.08)}
+.back.gone{opacity:0;pointer-events:none}
+.skip{margin-top:20px;background:none;border:0;color:var(--text);opacity:.6;min-height:44px;font-size:14px;cursor:pointer;font-family:inherit}
+#toast{position:fixed;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--gold);color:var(--bg);padding:10px 18px;border-radius:8px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .3s;z-index:20;max-width:90%}
+#toast.show{opacity:1}
+@media (prefers-reduced-motion:reduce){.fade{animation:none}.back,.guide p,.backs{transition:none}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>私人塔羅</h1>
+    <button class="btn" data-act="openSet" id="btnSet" aria-label="設定">設定</button>
+  </header>
+  <div id="banner" class="banner hidden">目前處於單機模式，資料僅儲存於本機瀏覽器，不會同步至雲端試算表</div>
+  <nav class="tabs">
+    <button class="tab on" data-act="tab" data-t="morning">晨間抽牌</button>
+    <button class="tab" data-act="tab" data-t="evening">晚間復盤<span id="badge"></span></button>
+  </nav>
+
+  <section id="vMorning">
+    <div id="stSetup">
+      <div class="panel">
+        <label for="question">今天想釐清的問題（選填）</label>
+        <input type="text" id="question" placeholder="今日狀態與行動指引" maxlength="200">
+        <label class="check"><input type="checkbox" id="allowRev" checked>允許逆位（取消勾選則僅限正位）</label>
+        <button class="btn primary block" data-act="start">開始靜心抽牌</button>
+      </div>
+    </div>
+    <div id="stReveal" class="hidden">
+      <div id="revealCard"></div>
+      <div class="panel">
+        <label for="intuition">第一眼直覺與圖像觀察</label>
+        <textarea id="intuition" rows="5" placeholder="先不看牌義：你看到了什麼？注意到哪些細節、顏色、情緒或聯想？"></textarea>
+        <button class="btn primary block" id="btnUnlock" data-act="unlock">完成直覺紀錄並解鎖牌義</button>
+      </div>
+      <div id="unlocked" class="hidden"></div>
+    </div>
+  </section>
+
+  <section id="vEvening" class="hidden">
+    <div id="evList" class="chips"></div>
+    <div id="evDetail"></div>
+  </section>
+</div>
+
+<div id="ritual" class="overlay hidden">
+  <div class="guide">
+    <p id="g0">先做一次深呼吸，讓思緒慢下來……</p>
+    <p id="g1">閉上眼睛，在心中默念今天想釐清的問題……</p>
+    <p id="g2">準備好時，憑第一直覺在下方三張牌中挑選一張。</p>
+  </div>
+  <div class="backs" id="backs">
+    <button class="back" data-act="pick" data-i="0" aria-label="左邊的牌">✦</button>
+    <button class="back" data-act="pick" data-i="1" aria-label="中間的牌">✦</button>
+    <button class="back" data-act="pick" data-i="2" aria-label="右邊的牌">✦</button>
+  </div>
+  <button class="skip" data-act="cancelRitual">結束儀式</button>
+</div>
+
+<div id="settings" class="overlay hidden">
+  <div style="width:100%;max-width:480px">
+    <h2>連線設定</h2>
+    <div class="panel">
+      <label for="setUrl">GAS Web App 網址（留白＝單機模式）</label>
+      <input type="text" id="setUrl" placeholder="https://script.google.com/macros/s/…/exec">
+      <label for="setToken" style="margin-top:10px">API 金鑰</label>
+      <input type="text" id="setToken" autocomplete="off">
+      <label for="setRaw" style="margin-top:10px">GitHub Raw 圖庫路徑（圖片備援）</label>
+      <input type="text" id="setRaw" placeholder="https://raw.githubusercontent.com/<user>/<repo>/main/assets/cards/">
+      <button class="btn primary block" data-act="saveSet">儲存設定</button>
+      <button class="btn block" data-act="closeSet">關閉</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+/* ========== 78 張偉特塔羅資料庫（格式：中文|英文|正位關鍵字|逆位關鍵字） ========== */
+const MAJOR = [
+'愚者|The Fool|新開始、純真、自發性、無畏冒險、自由靈魂|魯莽行事、缺乏計畫、逃避責任、盲目樂觀',
+'魔術師|The Magician|顯化創造、資源整合、意志力、專注執行、溝通技巧|操弄欺瞞、資源分散、缺乏行動力、自我懷疑',
+'女祭司|The High Priestess|直覺洞察、內在智慧、靜觀其變、潛意識訊息|忽視直覺、過度壓抑、表面化思考、情緒封閉',
+'皇后|The Empress|豐盛滋養、創造力孕育、感官享受、包容與關愛|過度依賴、創意枯竭、溺愛控制、忽略自我照顧',
+'皇帝|The Emperor|結構秩序、權威領導、自律規則、穩固根基|專制僵化、過度控制、缺乏彈性、濫用權力',
+'教皇|The Hierophant|傳統規範、體制學習、精神指引、價值傳承|墨守成規、盲從權威、打破傳統、尋求非典型路徑',
+'戀人|The Lovers|價值觀契合、重要抉擇、和諧關係、真誠連結|價值衝突、猶豫不決、關係失衡、逃避選擇',
+'戰車|The Chariot|意志勝利、目標導向、克服阻力、自律前進|失控暴衝、方向迷失、內在衝突、急躁受挫',
+'力量|Strength|內在勇氣、溫柔堅定、情緒馴服、耐心與韌性|自我懷疑、情緒失控、軟弱退縮、過度用力',
+'隱士|The Hermit|內省獨處、尋求真理、沉澱思考、內在明燈|孤立封閉、過度退縮、逃避現實、拒絕外界建議',
+'命運之輪|Wheel of Fortune|週期轉折、順勢而為、機運降臨、生命流動|抗拒改變、運勢停滯、重複舊模式、意外波動',
+'正義|Justice|因果平衡、客觀理性、公平裁決、承擔責任|偏見不公、逃避責任、失衡狀態、過度苛責',
+'倒吊人|The Hanged Man|換位思考、暫停沉澱、順服放下、視角翻轉|無謂犧牲、拖延停滯、抗拒放下、鑽牛角尖',
+'死神|Death|徹底結束、蛻變重生、斷捨離、迎接新階段|抗拒結束、執著過去、停滯不前、害怕轉型',
+'節制|Temperance|平衡調和、耐心融合、中庸之道、內在療癒|失衡極端、缺乏耐心、衝突不和、過度消耗',
+'惡魔|The Devil|執念束縛、物質誘惑、慣性成癮、陰影覺察|掙脫束縛、覺察執念、重獲自由、面對陰影',
+'高塔|The Tower|突發劇變、打破假象、結構崩解、覺醒契機|抗拒變革、延遲崩潰、恐懼失控、內部震盪',
+'星星|The Star|希望指引、靈感湧現、平靜療癒、信任未來|失去信心、期望落空、自我懷疑、靈感乾涸',
+'月亮|The Moon|潛意識探索、直覺迷霧、不安幻想、面對未知|迷霧散去、恐懼釋放、看清真相、過度多疑',
+'太陽|The Sun|光明喜悅、清晰成功、活力綻放、坦率自信|短暫陰霾、過度樂觀、能量耗損、延遲成功',
+'審判|Judgement|覺醒召喚、自我清算、寬恕重生、關鍵決定|自我懷疑、逃避召喚、懊悔過去、猶豫不決',
+'世界|The World|圓滿達成、整合完成、階段總結、邁向新循環|尚未完成、缺乏收尾、停滯邊緣、尋求閉環'
+];
+const RANK_ZH = ['王牌','二','三','四','五','六','七','八','九','十','侍者','騎士','皇后','國王'];
+const RANK_EN = ['Ace','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Page','Knight','Queen','King'];
+const SUITS = [
+['w','權杖','Wands',[
+'熱情點燃、新行動靈感、創造力爆發、勇敢起步|動力受阻、延遲起步、三分鐘熱度、能量分散','遠見規劃、跨出舒適圈、權衡選擇、掌控全局|畏懼未知、規劃停滯、猶豫不決、過度保守','拓展視野、初步成果、展望未來、資源就位|進度延誤、預期落空、眼界受限、合作卡關',
+'階段穩固、歡慶成果、和諧歸屬、安全感建立|內部不穩、缺乏歸屬、過渡期動盪、忽略慶祝','良性競爭、觀點碰撞、磨合試煉、活力交鋒|無謂內耗、逃避衝突、混亂失焦、意見不合','公開勝利、獲得認可、自信推進、領袖風範|驕傲自滿、缺乏肯定、短暫挫敗、過度在意他人眼光',
+'堅守立場、迎接挑戰、居高臨下、捍衛信念|疲於奔命、防衛過度、退縮放棄、孤立無援','快速推進、訊息傳遞、順流加速、行動落地|進度受阻、溝通誤解、急躁出錯、能量停滯','最後防線、韌性堅持、經驗累積、謹慎戒備|筋疲力盡、過度防備、固執不變、臨陣退縮',
+'責任超載、獨自承擔、負重前行、接近終點|學會放手、卸下重擔、壓力崩潰、過度攬責','好奇探索、新點子萌芽、熱情學習、好消息傳來|缺乏方向、衝動不成熟、空想無行動、消息延遲','熱情衝刺、果斷行動、冒險精神、充滿幹勁|魯莽衝動、半途而廢、急躁易怒、缺乏耐心',
+'自信魅力、熱情溫暖、獨立果敢、感染他人|嫉妒控制、情緒化、自我中心、精力透支','遠見領導、開創格局、果斷決策、成熟魅力|專斷獨行、急躁霸道、過度控制、缺乏包容']],
+['c','聖杯','Cups',[
+'情感湧現、新關係萌芽、靈感直覺、敞開心扉|情感壓抑、創意受阻、空虛失落、逃避感受','平等連結、深度共鳴、合作默契、相互理解|關係失衡、溝通斷裂、誤解隔閡、單方面付出','團隊歡慶、友誼支持、情感交流、共享喜悅|社交疲乏、表面應酬、小團體排擠、過度放縱',
+'內在倦怠、忽略機會、沉思抽離、重新評估|打破冷漠、看見新機、走出低潮、主動參與','聚焦失落、悲傷遺憾、忽略尚存資源、情緒低谷|接納過去、轉念前行、看見希望、走出陰霾','純真回憶、懷舊溫暖、單純善意、過去滋養|沉溺過去、抗拒成長、過度天真、舊事重演',
+'選項繁多、白日夢幻想、想像力豐富、誘惑迷惘|看清現實、聚焦選擇、幻想破滅、果斷取捨','勇敢告別、追尋更高意義、果斷抽離、踏上新途|猶豫不決、害怕改變、逃避問題、勉強留戀','願望達成、內在滿足、享受當下、自信豐盛|物質空虛、過度放縱、期望落空、不知滿足',
+'情感圓滿、和諧歸屬、長久幸福、團隊凝聚|關係裂痕、期望落差、表面和諧、價值觀分歧','感性好奇、直覺訊息、溫柔表達、創意萌芽|情緒敏感、逃避現實、不成熟依賴、創意受阻','浪漫理想、從容推進、追隨內心、靈感行動|不切實際、情緒化逃避、行動散漫、過度理想化',
+'同理包容、直覺敏銳、情緒穩定、溫柔滋養|情緒泛濫、過度敏感、界線模糊、自我耗竭','情緒成熟、冷靜包容、智慧引導、外交手腕|情緒壓抑、冷漠疏離、操弄情感、內心動盪']],
+['s','寶劍','Swords',[
+'思維清晰、真相突破、果斷決策、新觀點誕生|思緒混亂、溝通受阻、誤判情勢、言語傷人','僵局平衡、逃避抉擇、蒙蔽雙眼、內在拉扯|打破僵局、面對真相、資訊過載、被迫選擇','心碎刺痛、認清真相、悲傷釋放、理智割捨|傷痛癒合、壓抑悲傷、原諒放下、過度自責',
+'暫停休息、冥想修復、抽離喧囂、蓄積能量|被迫停工、過度疲勞、焦躁不安、拒絕休息','贏了面子輸了裡子、衝突對立、自我中心、空洞勝利|放下爭執、尋求和解、認清代價、避免兩敗俱傷','平靜過渡、離開風暴、療癒前行、理智轉移|困在原地、舊傷未癒、抗拒過渡、計畫延宕',
+'策略繞道、獨立行事、機智應變、保留底牌|真相敗露、自我欺騙、策略失靈、坦誠面對','自我設限、思想囚籠、無助感、害怕邁步|掙脫束縛、看清限制是假象、重獲主導權、心態解放','焦慮失眠、過度擔憂、精神內耗、恐懼放大|釋放焦慮、尋求協助、看清恐懼非現實、逐漸平靜',
+'徹底結束、觸底反彈、痛苦終結、黎明將至|抗拒結束、緩慢復原、舊痛復發、勉強撐持','機警觀察、求知好奇、敏捷思考、新資訊流動|流言蜚語、思慮不周、防衛心重、光說不練','犀利果決、快速行動、直指核心、思維敏捷|魯莽衝撞、言語尖銳、思考草率、缺乏同理',
+'獨立清醒、客觀洞察、界線分明、幽默坦率|冷酷苛刻、過度批判、孤立無援、情緒壓抑','理性權威、邏輯嚴謹、公正判斷、專業洞察|冷血專制、過度理性、濫用邏輯、缺乏溫度']],
+['p','錢幣','Pentacles',[
+'務實新機、資源落地、穩健起步、物質豐盛|錯失良機、財務規劃不足、延遲見效、過度貪婪','靈活平衡、多工協調、順應波動、資源調度|失衡混亂、顧此失彼、財務吃緊、過度承諾','專業協作、技能打磨、團隊分工、品質建立|缺乏默契、單打獨鬥、品質低落、忽略細節',
+'守成穩固、資源累積、安全感優先、謹慎理財|過度執著、吝嗇恐懼、抗拒流動、錯失成長','資源匱乏感、孤立無援、忽略身邊援助、現實考驗|走出困境、尋求支持、資源回流、心態轉富足','資源分享、施受平衡、貴人相助、務實回饋|施受失衡、附帶條件的幫助、財務依賴、缺乏回報',
+'耐心耕耘、階段檢視、長期投資、評估回報|急於求成、回報不如預期、缺乏耐心、盲目投入','匠人精神、專注細節、刻意練習、精進技藝|敷衍了事、缺乏熱情、陷入瑣碎、方向偏差','獨立自主、享受成果、物質與精神富足、優雅自信|過度依賴、表面風光、缺乏自律、孤單感',
+'長遠傳承、穩固基業、物質圓滿、系統化成果|根基不穩、短期利益、家族或團隊紛爭、忽略長遠','務實學習、新技能探索、腳踏實地、好消息落地|缺乏專注、拖延懶散、不切實際、錯失學習機會','穩健踏實、自律執行、可靠耐心、一步一腳印|停滯不前、固執變通難、過度保守、缺乏靈感',
+'務實照顧、豐盛溫暖、懂得生活、資源管理者|過度操心、忽略自我、物質焦慮、工作與生活失衡','穩健掌控、商業智慧、物質成就、可靠支柱|固執守舊、過度物質主義、控制慾強、缺乏彈性']]
+];
+const pad = n => String(n).padStart(2, '0');
+const CARDS = [];
+MAJOR.forEach((s, i) => { const [zh, en, up, rev] = s.split('|'); CARDS.push({ id: 'm' + pad(i), zh, en, up, rev }); });
+SUITS.forEach(([p, zh, en, list]) => list.forEach((s, i) => {
+  const [up, rev] = s.split('|');
+  CARDS.push({ id: p + pad(i + 1), zh: zh + RANK_ZH[i], en: RANK_EN[i] + ' of ' + en, up, rev });
+}));
+const CARD_MAP = {}; CARDS.forEach(c => CARD_MAP[c.id] = c);
+
+/* ========== 共用工具 ========== */
+const $ = id => document.getElementById(id);
+const DEFAULT_Q = '今日狀態與行動指引';
+const DEFAULT_RAW = 'https://raw.githubusercontent.com/<user>/<repo>/main/assets/cards/';
+const IS_GAS = !!(typeof google !== 'undefined' && google.script);
+const S = { deck: [], picked: false, ready: false, card: null, cur: null, pending: [], ev: null, acc: '', tm: [], busy: false };
+
+function ls(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
+function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function toast(m) { const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 2600); }
+
+function twParts(d) {
+  const p = {};
+  new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Taipei', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' })
+    .formatToParts(d || new Date()).forEach(x => p[x.type] = x.value);
+  return p;
+}
+
+/* ========== 密碼學級洗牌（Web Crypto + Fisher-Yates） ========== */
+function rndInt(n) {
+  const max = Math.floor(0x100000000 / n) * n;
+  const a = new Uint32Array(1);
+  do { window.crypto.getRandomValues(a); } while (a[0] >= max);
+  return a[0] % n;
+}
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) { const j = rndInt(i + 1); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+
+/* ========== 通訊抽象層 apiCall ========== */
+function localLogs() { try { return JSON.parse(ls('tarot_local_logs') || '[]'); } catch (e) { return []; } }
+function localApi(action, p) {
+  return new Promise((resolve, reject) => {
+    const logs = localLogs();
+    if (action === 'saveDraw') {
+      const t = twParts();
+      const rec = {
+        id: `${t.year}${t.month}${t.day}-${t.hour}${t.minute}${t.second}`,
+        timestamp: `${t.year}-${t.month}-${t.day} ${t.hour}:${t.minute}:${t.second}`,
+        status: 'pending_review', spread_type: p.spread_type || 'single_choice_of_three',
+        question: p.question || DEFAULT_Q,
+        cards_drawn: typeof p.cards_drawn === 'string' ? p.cards_drawn : JSON.stringify(p.cards_drawn || []),
+        intuition_note: p.intuition_note || '', review_note: '', accuracy: ''
+      };
+      logs.push(rec); lsSet('tarot_local_logs', JSON.stringify(logs));
+      resolve({ ok: true, record: rec });
+    } else if (action === 'getPendingReviews') {
+      resolve({ ok: true, records: logs.filter(r => r.status === 'pending_review').reverse() });
+    } else if (action === 'updateReview') {
+      const r = logs.find(x => x.id === p.id);
+      if (!r) { reject(new Error('找不到紀錄：' + p.id)); return; }
+      const a = parseInt(p.accuracy, 10);
+      r.status = 'completed'; r.review_note = p.review_note || ''; r.accuracy = (a >= 1 && a <= 5) ? a : '';
+      lsSet('tarot_local_logs', JSON.stringify(logs));
+      resolve({ ok: true, record: r });
+    } else reject(new Error('Unknown action: ' + action));
+  });
+}
+function apiCall(action, payload) {
+  payload = payload || {};
+  return new Promise((resolve, reject) => {
+    const done = r => (r && r.ok === false) ? reject(new Error(r.error || '操作失敗')) : resolve(r);
+    if (IS_GAS) {
+      google.script.run.withSuccessHandler(done).withFailureHandler(e => reject(new Error((e && e.message) || String(e)))).handleRequest(action, payload);
+      return;
+    }
+    const url = ls('gas_webhook_url');
+    if (!url) { localApi(action, payload).then(resolve, reject); return; }
+    const body = JSON.stringify({ action, payload: Object.assign({}, payload, { token: ls('gas_api_token') }) });
+    // 必須用 text/plain，避免觸發 CORS 預檢（GAS 不支援 OPTIONS）
+    fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body })
+      .then(r => r.json()).then(done).catch(reject);
+  });
+}
+
+/* ========== 圖片與牌面呈現 ========== */
+function rawBase() { return ls('github_raw_base') || DEFAULT_RAW; }
+function imgSrc(id) { return (IS_GAS ? rawBase() : './assets/cards/') + id + '.jpg'; }
+function imgFallback(el, id) { if (!el.dataset.fb) { el.dataset.fb = '1'; el.src = rawBase() + id + '.jpg'; } }
+
+function norm(r) {
+  let cards = [];
+  try { cards = JSON.parse(r.cards_drawn || '[]'); } catch (e) {}
+  const acc = parseInt(r.accuracy, 10);
+  return { id: r.id, timestamp: String(r.timestamp || ''), status: r.status, question: r.question || DEFAULT_Q, cards,
+    main: cards[0] || { id: 'm00', name: '?', is_reversed: false },
+    intuition_note: r.intuition_note || '', review_note: r.review_note || '', accuracy: (acc >= 1 && acc <= 5) ? acc : '' };
+}
+function keywordsOf(m) { const c = CARD_MAP[m.id]; return c ? (m.is_reversed ? c.rev : c.up) : ''; }
+function cardView(m) {
+  const c = CARD_MAP[m.id] || { en: '' };
+  return `<div class="fade"><div class="card-frame"><div class="card-img${m.is_reversed ? ' rev' : ''}"><img src="${imgSrc(m.id)}" alt="${esc(m.name)}" onerror="imgFallback(this,'${esc(m.id)}')"></div></div>
+  <div class="card-name">${esc(m.name)}<span class="badge">${m.is_reversed ? '逆位' : '正位'}</span><small>${esc(c.en)}</small></div></div>`;
+}
+
+/* ========== 匯出：Markdown / AI 導師討論包 ========== */
+function buildMd(r) {
+  const date = r.timestamp.slice(0, 10), m = r.main, pos = m.is_reversed ? '逆位' : '正位';
+  const review = r.review_note ? r.review_note : '- [ ] 晚間對照今日事件，補寫實際應驗與反思';
+  return `---\ndate: ${date}\ntags: [塔羅復盤, 每日指引]\ncards: ["[[${m.name}]]"]\nstatus: ${r.status}\naccuracy: ${r.accuracy}\n---\n\n` +
+    `# ${date} 塔羅復盤：${r.question}\n\n* **抽出牌面：** [[${m.name}]]（${pos}）\n* **提問內容：** ${r.question}\n` +
+    `* **應驗契合度：** ${r.accuracy === '' ? '尚未評分' : r.accuracy + ' / 5'}\n\n` +
+    `## 1. 晨間第一眼直覺與圖像觀察\n${r.intuition_note}\n\n## 2. 傳統牌義校準與關鍵字\n* **核心關鍵字：** ${keywordsOf(m)}\n\n## 3. 晚間復盤反思\n${review}\n`;
+}
+function buildAiPack(r) {
+  const m = r.main, c = CARD_MAP[m.id] || { en: '' };
+  return `你是一位資深塔羅導師，請協助我解析以下抽牌紀錄。\n\n【提問脈絡】\n${r.question}\n\n` +
+    `【抽出牌面】\n${m.name}（${c.en}）${m.is_reversed ? '逆位' : '正位'}\n\n【晨間直覺觀察】\n${r.intuition_note}\n\n` +
+    `【系統關鍵字】\n${keywordsOf(m)}\n\n【晚間復盤記錄】\n${r.review_note || '尚未復盤'}\n\n` +
+    `【應驗契合度】\n${r.accuracy === '' ? '尚未評分' : r.accuracy + ' / 5'}\n\n` +
+    `【請你】\n1. 先回饋我的直覺觀察：我看到了什麼、可能忽略了什麼。\n2. 結合牌義與我的提問做深入解析。\n3. 若已有復盤，分析牌面與實際事件的對應，並提出一個延伸問題引導我繼續思考。\n請以繁體中文（台灣）回答，並採多輪對話方式進行。`;
+}
+function downloadMd(r) {
+  const name = `${r.timestamp.slice(0, 10)}-塔羅復盤-${r.main.name}.md`;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([buildMd(r)], { type: 'text/markdown;charset=utf-8' }));
+  a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+function copyText(t) {
+  const fb = () => { const x = document.createElement('textarea'); x.value = t; document.body.appendChild(x); x.select(); try { document.execCommand('copy'); toast('已複製到剪貼簿'); } catch (e) { toast('複製失敗'); } x.remove(); };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(() => toast('已複製到剪貼簿'), fb); else fb();
+}
+const exportBtns = '<button class="btn block" data-act="md">下載 .md 筆記</button><button class="btn block" data-act="copy">複製 AI 導師討論包</button>';
+
+/* ========== 模式提示與設定 ========== */
+function refreshBanner() {
+  $('banner').classList.toggle('hidden', IS_GAS || !!ls('gas_webhook_url'));
+  $('btnSet').classList.toggle('hidden', IS_GAS);
+}
+function openSet() { $('setUrl').value = ls('gas_webhook_url'); $('setToken').value = ls('gas_api_token'); $('setRaw').value = ls('github_raw_base'); $('settings').classList.remove('hidden'); }
+function saveSet() {
+  const u = $('setUrl').value.trim();
+  if (u && !/^https:\/\//.test(u)) { toast('網址需以 https:// 開頭'); return; }
+  lsSet('gas_webhook_url', u); lsSet('gas_api_token', $('setToken').value.trim()); lsSet('github_raw_base', $('setRaw').value.trim());
+  $('settings').classList.add('hidden'); refreshBanner(); loadPending(true); toast('設定已儲存');
+}
+
+/* ========== 晨間：抽牌流程 ========== */
+async function startDraw() {
+  if (S.busy) return;
+  S.busy = true;
+  try {
+    const t = twParts(), today = `${t.year}-${t.month}-${t.day}`;
+    const r = await apiCall('getPendingReviews');
+    const dup = (r.records || []).some(x => String(x.timestamp).slice(0, 10) === today);
+    if (dup && !confirm('今日已有一筆抽牌指引正在等待晚間復盤。抽牌貴在凝視當下，頻繁重抽容易分散直覺，是否確認重新抽牌？')) { S.busy = false; return; }
+  } catch (e) { toast('無法檢查今日紀錄：' + e.message); }
+  S.busy = false;
+  startRitual();
+}
+function startRitual() {
+  S.deck = shuffle(CARDS); S.picked = false;
+  S.tm.forEach(clearTimeout); S.tm = [];
+  ['g0', 'g1', 'g2'].forEach(i => $(i).classList.remove('show'));
+  $('backs').classList.remove('show');
+  document.querySelectorAll('.back').forEach(b => b.classList.remove('picked', 'gone'));
+  $('ritual').classList.remove('hidden');
+  [0, 1, 2].forEach(i => S.tm.push(setTimeout(() => $('g' + i).classList.add('show'), 300 + i * 1800)));
+  S.tm.push(setTimeout(() => $('backs').classList.add('show'), 300 + 2 * 1800 + 600));
+}
+function cancelRitual() { S.tm.forEach(clearTimeout); S.tm = []; $('ritual').classList.add('hidden'); }
+function pick(i) {
+  if (S.picked || !$('backs').classList.contains('show')) return;
+  S.picked = true;
+  if (navigator.vibrate) navigator.vibrate(30);
+  const card = S.deck[i];
+  const rev = $('allowRev').checked ? rndInt(2) === 1 : false;
+  S.card = { id: card.id, name: card.zh, is_reversed: rev, chosen_index: i };
+  document.querySelectorAll('.back').forEach((b, k) => b.classList.add(k === i ? 'picked' : 'gone'));
+  setTimeout(showReveal, 600);
+}
+function showReveal() {
+  $('ritual').classList.add('hidden');
+  $('stSetup').classList.add('hidden'); $('stReveal').classList.remove('hidden');
+  $('revealCard').innerHTML = cardView(S.card);
+  $('intuition').value = ''; $('intuition').disabled = false;
+  $('btnUnlock').classList.remove('hidden'); $('btnUnlock').disabled = false;
+  $('unlocked').classList.add('hidden'); S.cur = null;
+  $('revealCard').scrollIntoView({ block: 'start' });
+}
+async function unlock() {
+  const note = $('intuition').value.trim();
+  if (!note) { toast('請先寫下第一眼直覺，再解鎖牌義'); return; }
+  const btn = $('btnUnlock'); btn.disabled = true;
+  try {
+    const q = $('question').value.trim() || DEFAULT_Q;
+    const res = await apiCall('saveDraw', { question: q, spread_type: 'single_choice_of_three', cards_drawn: [S.card], intuition_note: note });
+    S.cur = norm(res.record);
+    $('intuition').disabled = true; btn.classList.add('hidden');
+    const u = $('unlocked');
+    u.innerHTML = `<div class="panel fade"><h2>傳統牌義關鍵字</h2><div>${esc(keywordsOf(S.cur.main))}</div></div>` + exportBtns +
+      '<button class="btn primary block" data-act="again">完成，回到抽牌設定</button>';
+    u.classList.remove('hidden');
+    toast('已存檔，待晚間復盤'); loadPending(true);
+  } catch (e) { btn.disabled = false; toast('存檔失敗：' + e.message); }
+}
+function again() { $('stReveal').classList.add('hidden'); $('stSetup').classList.remove('hidden'); window.scrollTo(0, 0); }
+
+/* ========== 晚間：復盤 ========== */
+async function loadPending(silent) {
+  try {
+    const r = await apiCall('getPendingReviews');
+    S.pending = (r.records || []).map(norm);
+    if (!S.ev || (S.ev.status === 'pending_review' && !S.pending.some(x => x.id === S.ev.id))) S.ev = S.pending[0] || S.ev;
+  } catch (e) { if (!silent) toast('讀取失敗：' + e.message); }
+  $('badge').textContent = S.pending.length ? ` (${S.pending.length})` : '';
+  renderEvening();
+}
+function renderEvening() {
+  $('evList').innerHTML = S.pending.length > 1 ? S.pending.map(r =>
+    `<button class="chip${S.ev && S.ev.id === r.id ? ' on' : ''}" data-act="sel" data-id="${esc(r.id)}">${esc(r.timestamp.slice(5, 10))} ${esc(r.main.name)}</button>`).join('') : '';
+  const r = S.ev;
+  if (!r) { $('evDetail').innerHTML = '<div class="panel muted">目前沒有待復盤的紀錄。先到「晨間抽牌」抽一張牌吧。</div>'; return; }
+  S.acc = r.accuracy;
+  $('evDetail').innerHTML = cardView(r.main) +
+    `<div class="panel"><h2>提問</h2><div>${esc(r.question)}</div></div>
+    <div class="panel"><h2>晨間第一眼直覺</h2><div class="note">${esc(r.intuition_note)}</div></div>
+    <div class="panel"><h2>傳統牌義關鍵字</h2><div>${esc(keywordsOf(r.main))}</div></div>
+    <div class="panel"><label for="review">晚間應驗與反思</label>
+    <textarea id="review" rows="6" placeholder="今天實際發生了什麼？哪些與這張牌呼應，哪些不然？">${esc(r.review_note)}</textarea>
+    <label style="margin-top:12px">契合度評分（1 毫無共鳴 ～ 5 極度契合）</label>
+    <div class="score">${[1, 2, 3, 4, 5].map(n => `<button class="chip${r.accuracy === n ? ' on' : ''}" data-act="acc" data-n="${n}">${n}</button>`).join('')}</div>
+    <button class="btn primary block" id="btnSaveRev" data-act="saveRev">${r.status === 'completed' ? '更新復盤' : '完成復盤並存檔'}</button></div>` + exportBtns;
+}
+async function saveReview() {
+  const r = S.ev; if (!r) return;
+  const note = $('review').value.trim();
+  if (!note) { toast('請先寫下晚間反思'); return; }
+  const btn = $('btnSaveRev'); btn.disabled = true;
+  try {
+    const res = await apiCall('updateReview', { id: r.id, review_note: note, accuracy: S.acc });
+    S.ev = norm(res.record);
+    S.pending = S.pending.filter(x => x.id !== S.ev.id);
+    $('badge').textContent = S.pending.length ? ` (${S.pending.length})` : '';
+    renderEvening(); toast('復盤已完成，可下載 .md 歸檔');
+  } catch (e) { btn.disabled = false; toast('存檔失敗：' + e.message); }
+}
+
+/* ========== 事件分派 ========== */
+function curRec() { return !$('vEvening').classList.contains('hidden') ? S.ev : S.cur; }
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-act]'); if (!t) return;
+  const a = t.dataset.act;
+  if (a === 'tab') {
+    document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b === t));
+    $('vMorning').classList.toggle('hidden', t.dataset.t !== 'morning');
+    $('vEvening').classList.toggle('hidden', t.dataset.t !== 'evening');
+    if (t.dataset.t === 'evening') loadPending();
+  }
+  else if (a === 'start') startDraw();
+  else if (a === 'pick') pick(+t.dataset.i);
+  else if (a === 'cancelRitual') cancelRitual();
+  else if (a === 'unlock') unlock();
+  else if (a === 'again') again();
+  else if (a === 'md') { const r = curRec(); if (r) downloadMd(r); }
+  else if (a === 'copy') { const r = curRec(); if (r) copyText(buildAiPack(r)); }
+  else if (a === 'sel') { S.ev = S.pending.find(x => x.id === t.dataset.id) || S.ev; renderEvening(); }
+  else if (a === 'acc') { S.acc = +t.dataset.n; document.querySelectorAll('.score .chip').forEach(b => b.classList.toggle('on', +b.dataset.n === S.acc)); }
+  else if (a === 'saveRev') saveReview();
+  else if (a === 'openSet') openSet();
+  else if (a === 'saveSet') saveSet();
+  else if (a === 'closeSet') $('settings').classList.add('hidden');
+});
+
+refreshBanner();
+loadPending(true);
+</script>
+</body>
+</html>
