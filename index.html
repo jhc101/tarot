@@ -198,7 +198,7 @@ const CARD_MAP = {}; CARDS.forEach(c => CARD_MAP[c.id] = c);
 /* ========== 共用工具 ========== */
 const $ = id => document.getElementById(id);
 const DEFAULT_Q = '今日狀態與行動指引';
-const DEFAULT_RAW = 'https://raw.githubusercontent.com/<user>/<repo>/main/assets/cards/';
+const DEFAULT_RAW = 'https://raw.githubusercontent.com/jhc101/tarot/main/assets/cards/';
 const IS_GAS = !!(typeof google !== 'undefined' && google.script);
 const S = { deck: [], picked: false, ready: false, card: null, cur: null, pending: [], ev: null, acc: '', tm: [], busy: false };
 
